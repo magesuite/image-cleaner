@@ -26,7 +26,7 @@ class ProductImageFileProvider
         $latestModificationTime = time() - $this->minimumFileAge;
 
         foreach ($this->createIterator($productImageDirectory) as $file) {
-            if ($file->getMTime() > $latestModificationTime) {
+            if (!$file->isFile() || $file->getMTime() > $latestModificationTime) {
                 continue;
             }
 

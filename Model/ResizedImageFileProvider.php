@@ -31,6 +31,10 @@ class ResizedImageFileProvider
     protected function getDirectoryFiles(string $absoluteDirectory, string $directory): \Generator
     {
         foreach ($this->createIterator($absoluteDirectory) as $file) {
+            if (!$file->isFile()) {
+                continue;
+            }
+
             $relativePath = substr($file->getPathname(), strlen($absoluteDirectory));
             $imagePath = $this->getImagePath($relativePath);
 

@@ -11,6 +11,8 @@ class ProductImageFileProviderTest extends \PHPUnit\Framework\TestCase
     protected const string HIDDEN_FILE = 'catalog/product/c/l/.cleanup_provider_hidden';
     protected const string ROOT_FILE = 'catalog/product/cleanup_provider_root.png';
     protected const string NON_DISPERSION_FILE = 'catalog/product/cleanup_provider/c/l/cleanup_provider_old.png';
+    protected const string LINKED_IMAGE_FILE = 'catalog/product/cleanup_provider_target/l/cleanup_provider_linked.png';
+    protected const string SYMLINKED_DISPERSION_DIRECTORY = 'catalog/product/ż';
     protected const int MINIMUM_FILE_AGE = 3600;
 
     protected \Magento\Framework\ObjectManagerInterface $objectManager;
@@ -34,6 +36,24 @@ class ProductImageFileProviderTest extends \PHPUnit\Framework\TestCase
         }
 
         $this->mediaDirectory->delete('catalog/product/cleanup_provider');
+
+        $symlinkPath = $this->mediaDirectory->getAbsolutePath(self::SYMLINKED_DISPERSION_DIRECTORY);
+
+        if (is_link($symlinkPath)) {
+            unlink($symlinkPath);
+        }
+
+        $this->mediaDirectory->delete('catalog/product/cleanup_provider_target');
+    }
+
+    public function testSymlinkedDispersionDirectoryIsNotReturned(): void
+    {
+        $this->mediaDirectory->writeFile(self::LINKED_IMAGE_FILE, 'image');
+        symlink($this->mediaDirectory->getAbsolutePath('catalog/product/cleanup_provider_target'), $this->mediaDirectory->getAbsolutePath(self::SYMLINKED_DISPERSION_DIRECTORY));
+
+        $files = iterator_to_array($this->objectManager->create(\MageSuite\ImageCleaner\Model\ProductImageFileProvider::class, ['minimumFileAge' => 0])->getFiles(), false);
+
+        $this->assertEmpty(array_filter($files, fn (string $file): bool => str_starts_with($file, '/ż')));
     }
 
     public function testOnlyOldFilesInDispersionDirectoriesAreReturned(): void

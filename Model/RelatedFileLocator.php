@@ -7,6 +7,7 @@ namespace MageSuite\ImageCleaner\Model;
 class RelatedFileLocator
 {
     protected const string RELATED_FILE_PATTERN = '%s_*';
+    protected const string RELATED_FILE_REGEX = '/(?:^|\/)%s_[0-9a-f]+\.[a-z0-9]+$/i';
     protected const array GLOB_SPECIAL_CHARACTERS = ['\\', '*', '?', '[', ']', '{', '}'];
 
     public function __construct(
@@ -39,7 +40,12 @@ class RelatedFileLocator
 
         $files = $mediaDirectory->search(sprintf(self::RELATED_FILE_PATTERN, $this->escapeGlobPattern($fileName)), $directory);
 
-        return array_values(array_filter($files, fn (string $file): bool => $mediaDirectory->isFile($file)));
+        return array_values(array_filter($files, fn (string $file): bool => $this->isRelatedFile($file, $fileName) && $mediaDirectory->isFile($file)));
+    }
+
+    protected function isRelatedFile(string $file, string $fileName): bool
+    {
+        return preg_match(sprintf(self::RELATED_FILE_REGEX, preg_quote($fileName, '/')), $file) === 1;
     }
 
     protected function escapeGlobPattern(string $fileName): string
