@@ -1,0 +1,42 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <type name="Magento\Framework\Console\CommandList">
+        <arguments>
+            <argument name="commands" xsi:type="array">
+                <item name="cleanup_product_images" xsi:type="object">MageSuite\ImageCleaner\Console\Command\CleanupProductImages</item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="MageSuite\ImageCleaner\Model\ProductImageFileProvider">
+        <arguments>
+            <argument name="minimumFileAge" xsi:type="number">86400</argument>
+        </arguments>
+    </type>
+    <type name="MageSuite\ImageCleaner\Model\ResourceModel\ImageReference">
+        <arguments>
+            <argument name="attributeCodes" xsi:type="array">
+                <item name="image" xsi:type="string">image</item>
+                <item name="small_image" xsi:type="string">small_image</item>
+                <item name="thumbnail" xsi:type="string">thumbnail</item>
+                <item name="swatch_image" xsi:type="string">swatch_image</item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="MageSuite\ImageCleaner\Model\RelatedFileLocator">
+        <arguments>
+            <argument name="directories" xsi:type="array">
+                <item name="pio_cache" xsi:type="string">pio_cache</item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="MageSuite\ImageCleaner\Model\ResizedImageFileProvider">
+        <arguments>
+            <argument name="directories" xsi:type="array">
+                <!-- Optional: lazy-resize thumbnails, removed when their original product image no longer exists -->
+                <item name="thumbnail" xsi:type="string">catalog/product/thumbnail</item>
+                <!-- Optional: Magento resized image cache, removed when its original product image no longer exists -->
+                <item name="cache" xsi:type="string">catalog/product/cache</item>
+            </argument>
+        </arguments>
+    </type>
+</config>
