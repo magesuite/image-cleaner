@@ -22,9 +22,10 @@
             </argument>
         </arguments>
     </type>
-    <type name="MageSuite\ImageCleaner\Model\RelatedFileLocator">
+    <type name="MageSuite\ImageCleaner\Model\OptimizedImageFileProvider">
         <arguments>
             <argument name="directories" xsi:type="array">
+                <!-- Optional: image optimizer copies named <image>_<hash>.<extension>, removed when their original product image no longer exists -->
                 <item name="pio_cache" xsi:type="string">pio_cache</item>
             </argument>
         </arguments>

@@ -11,29 +11,49 @@ class ProductImageCleaner
     public function __construct(
         protected \MageSuite\ImageCleaner\Model\ProductImageFileProvider $productImageFileProvider,
         protected \MageSuite\ImageCleaner\Model\ResizedImageFileProvider $resizedImageFileProvider,
+        protected \MageSuite\ImageCleaner\Model\OptimizedImageFileProvider $optimizedImageFileProvider,
         protected \MageSuite\ImageCleaner\Model\ResourceModel\ImageReference $imageReference,
-        protected \MageSuite\ImageCleaner\Model\RelatedFileLocator $relatedFileLocator,
         protected \MageSuite\ImageCleaner\Model\FileRemover $fileRemover,
         protected \MageSuite\ImageCleaner\Model\Data\CleanupResultFactory $cleanupResultFactory,
         protected \Magento\Framework\Filesystem $filesystem
     ) {
     }
 
-    public function cleanup(bool $isDryRun, ?callable $fileCallback = null): \MageSuite\ImageCleaner\Model\Data\CleanupResult
+    public function cleanup(bool $isDryRun, ?callable $fileCallback = null, int $fileLimit = 0): \MageSuite\ImageCleaner\Model\Data\CleanupResult
     {
-        $cleanupResult = $this->cleanupResultFactory->create();
-        $removedImagePaths = [];
-
-        foreach ($this->getImageBatches() as $imagePaths) {
-            foreach ($this->imageReference->getUnreferencedPaths($imagePaths) as $imagePath) {
-                $this->removeImage($imagePath, $isDryRun, $cleanupResult, $fileCallback);
-                $removedImagePaths[$imagePath] = true;
-            }
-        }
-
-        $this->removeResizedImages($removedImagePaths, $isDryRun, $cleanupResult, $fileCallback);
+        $cleanupResult = $this->cleanupResultFactory->create(['data' => [
+            \MageSuite\ImageCleaner\Model\Data\CleanupResult::IS_DRY_RUN => $isDryRun,
+            \MageSuite\ImageCleaner\Model\Data\CleanupResult::FILE_CALLBACK => $fileCallback,
+            \MageSuite\ImageCleaner\Model\Data\CleanupResult::FILE_LIMIT => $fileLimit,
+        ]]);
+        $removedImagePaths = $this->removeUnreferencedImages($cleanupResult);
+        $this->removeDerivedFiles($removedImagePaths, $cleanupResult);
 
         return $cleanupResult;
+    }
+
+    protected function removeUnreferencedImages(\MageSuite\ImageCleaner\Model\Data\CleanupResult $cleanupResult): array
+    {
+        $removedImagePaths = [];
+
+        foreach ($this->getUnreferencedImagePaths() as $imagePath) {
+            if ($cleanupResult->isFileLimitReached()) {
+                break;
+            }
+
+            $cleanupResult->addImage();
+            $this->removeFile($this->getProductImageFile($imagePath), $cleanupResult);
+            $removedImagePaths[$imagePath] = true;
+        }
+
+        return $removedImagePaths;
+    }
+
+    protected function getUnreferencedImagePaths(): \Generator
+    {
+        foreach ($this->getImageBatches() as $imagePaths) {
+            yield from $this->imageReference->getUnreferencedPaths($imagePaths);
+        }
     }
 
     protected function getImageBatches(): \Generator
@@ -54,39 +74,48 @@ class ProductImageCleaner
         }
     }
 
-    protected function removeImage(string $imagePath, bool $isDryRun, \MageSuite\ImageCleaner\Model\Data\CleanupResult $cleanupResult, ?callable $fileCallback): void
+    protected function removeDerivedFiles(array $removedImagePaths, \MageSuite\ImageCleaner\Model\Data\CleanupResult $cleanupResult): void
     {
-        $cleanupResult->addImage();
-
-        foreach ([$this->getProductImageFile($imagePath), ...$this->relatedFileLocator->getRelatedFiles($imagePath)] as $file) {
-            $this->removeFile($file, $isDryRun, $cleanupResult, $fileCallback);
-        }
-    }
-
-    protected function removeResizedImages(array $removedImagePaths, bool $isDryRun, \MageSuite\ImageCleaner\Model\Data\CleanupResult $cleanupResult, ?callable $fileCallback): void
-    {
-        $mediaDirectory = $this->filesystem->getDirectoryRead(\Magento\Framework\App\Filesystem\DirectoryList::MEDIA);
-
-        foreach ($this->resizedImageFileProvider->getFiles() as $resizedImageFile => $imagePath) {
-            if (!isset($removedImagePaths[$imagePath]) && $mediaDirectory->isFile($this->getProductImageFile($imagePath))) {
-                continue;
+        foreach ($this->getDerivedFiles() as $derivedFile => $imagePath) {
+            if ($cleanupResult->isFileLimitReached()) {
+                return;
             }
 
-            $this->removeFile($resizedImageFile, $isDryRun, $cleanupResult, $fileCallback);
+            if ($this->isImageRemoved($imagePath, $removedImagePaths)) {
+                $this->removeFile($derivedFile, $cleanupResult);
+            }
         }
     }
 
-    protected function removeFile(string $file, bool $isDryRun, \MageSuite\ImageCleaner\Model\Data\CleanupResult $cleanupResult, ?callable $fileCallback): void
+    protected function getDerivedFiles(): \Generator
+    {
+        yield from $this->resizedImageFileProvider->getFiles();
+        yield from $this->optimizedImageFileProvider->getFiles();
+    }
+
+    protected function isImageRemoved(string $imagePath, array $removedImagePaths): bool
+    {
+        if (isset($removedImagePaths[$imagePath])) {
+            return true;
+        }
+
+        $mediaDirectory = $this->filesystem->getDirectoryRead(\Magento\Framework\App\Filesystem\DirectoryList::MEDIA);
+
+        return !$mediaDirectory->isFile($this->getProductImageFile($imagePath));
+    }
+
+    protected function removeFile(string $file, \MageSuite\ImageCleaner\Model\Data\CleanupResult $cleanupResult): void
     {
         $size = $this->fileRemover->getSize($file);
 
-        if (!$isDryRun && !$this->fileRemover->remove($file)) {
+        if (!$cleanupResult->isDryRun() && !$this->fileRemover->remove($file)) {
             $cleanupResult->addFailure();
 
             return;
         }
 
         $cleanupResult->addFile($size);
+        $fileCallback = $cleanupResult->getFileCallback();
 
         if ($fileCallback !== null) {
             $fileCallback($file, $size);
