@@ -1,0 +1,14 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Config:etc/system_file.xsd">
+    <system>
+        <tab id="magesuite" translate="label" sortOrder="300">
+            <label>MageSuite</label>
+        </tab>
+        <section id="image_cleaner" translate="label" type="text" sortOrder="400" showInDefault="1">
+            <label>Image Cleaner</label>
+            <tab>magesuite</tab>
+            <resource>MageSuite_ImageCleaner::config_image_cleaner</resource>
+            <include path="MageSuite_ImageCleaner::system/cron.xml"/>
+        </section>
+    </system>
+</config>

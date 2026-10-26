@@ -2,3 +2,8 @@
 "%1 files could not be deleted, see the exception log.","%1 Dateien konnten nicht gelöscht werden, siehe Exception-Log."
 "Deleted","Gelöscht:"
 "Would delete","Zu löschen:"
+"Image Cleaner","Image Cleaner"
+"Product Images Cleanup Cron","Cron für die Bereinigung von Produktbildern"
+"Deletes product images that no product uses, together with their thumbnails and optimized copies. Each run deletes at most 10,000 files; the rest is deleted in the next runs.","Löscht Produktbilder, die von keinem Produkt verwendet werden, zusammen mit ihren Thumbnails und optimierten Kopien. Jeder Lauf löscht höchstens 10.000 Dateien; der Rest wird in den nächsten Läufen gelöscht."
+"Cron Expression","Cron-Ausdruck"
+"When the cleanup runs, e.g. ""0 3 * * *"" for every day at 3:00.","Wann die Bereinigung läuft, z. B. ""0 3 * * *"" für jeden Tag um 3:00 Uhr."
