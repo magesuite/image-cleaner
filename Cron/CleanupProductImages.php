@@ -9,8 +9,7 @@ class CleanupProductImages
     public function __construct(
         protected \MageSuite\ImageCleaner\Helper\Configuration $configuration,
         protected \MageSuite\ImageCleaner\Service\ProductImageCleaner $productImageCleaner,
-        protected \Psr\Log\LoggerInterface $logger,
-        protected int $fileLimit = 0
+        protected \Psr\Log\LoggerInterface $logger
     ) {
     }
 
@@ -20,7 +19,7 @@ class CleanupProductImages
             return;
         }
 
-        $cleanupResult = $this->productImageCleaner->cleanup(false, null, $this->fileLimit);
+        $cleanupResult = $this->productImageCleaner->cleanup(false, null, $this->configuration->getCronFileLimit());
         $this->logger->info(sprintf('Product image cleanup deleted %d unused product images, %d files in total, %d bytes; %d files could not be deleted.', $cleanupResult->getImageCount(), $cleanupResult->getFileCount(), $cleanupResult->getFreedBytes(), $cleanupResult->getFailedCount()));
     }
 }

@@ -30,11 +30,6 @@
             </argument>
         </arguments>
     </type>
-    <type name="MageSuite\ImageCleaner\Cron\CleanupProductImages">
-        <arguments>
-            <argument name="fileLimit" xsi:type="number">10000</argument>
-        </arguments>
-    </type>
     <type name="MageSuite\ImageCleaner\Model\ResizedImageFileProvider">
         <arguments>
             <argument name="directories" xsi:type="array">
