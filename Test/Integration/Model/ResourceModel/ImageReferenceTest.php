@@ -21,7 +21,7 @@ class ImageReferenceTest extends \PHPUnit\Framework\TestCase
     #[\Magento\TestFramework\Fixture\DataFixture(\Magento\Catalog\Test\Fixture\Product::class, as: 'product')]
     public function testGalleryImageOfProductIsReferenced(): void
     {
-        $this->addGalleryValue((int) $this->fixtures->get('product')->getId());
+        $this->addGalleryValue($this->getProductLinkId());
 
         $this->assertSame([], $this->createImageReference()->getUnreferencedPaths([self::IMAGE_PATH]));
     }
@@ -55,15 +55,22 @@ class ImageReferenceTest extends \PHPUnit\Framework\TestCase
         $this->assertSame([], $this->createImageReference(['sku'])->getUnreferencedPaths([self::IMAGE_PATH]));
     }
 
-    protected function addGalleryValue(?int $productId): void
+    protected function addGalleryValue(?int $productLinkId): void
     {
         $galleryResource = $this->objectManager->get(\Magento\Catalog\Model\ResourceModel\Product\Gallery::class);
         $mediaGalleryAttributeId = $this->objectManager->get(\Magento\Eav\Model\Config::class)->getAttribute(\Magento\Catalog\Model\Product::ENTITY, 'media_gallery')->getId();
         $valueId = $galleryResource->insertGallery(['attribute_id' => $mediaGalleryAttributeId, 'value' => strtoupper(self::IMAGE_PATH), 'media_type' => 'image']);
 
-        if ($productId !== null) {
-            $galleryResource->bindValueToEntity($valueId, $productId);
+        if ($productLinkId !== null) {
+            $galleryResource->bindValueToEntity($valueId, $productLinkId);
         }
+    }
+
+    protected function getProductLinkId(): int
+    {
+        $linkField = $this->objectManager->get(\Magento\Framework\EntityManager\MetadataPool::class)->getMetadata(\Magento\Catalog\Api\Data\ProductInterface::class)->getLinkField();
+
+        return (int) $this->fixtures->get('product')->getData($linkField);
     }
 
     protected function updateProductAttribute(string $attributeCode, string $value): void
